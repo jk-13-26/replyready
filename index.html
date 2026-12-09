@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ReplyReady – instant replies for online sellers</title>
+<meta name="description" content="ReplyReady is a small tool for Instagram and WhatsApp sellers. Save your shop info once, paste a customer message, and get three ready-to-send replies in English, Urdu or Roman Urdu. It looks like a clean single-page chat helper, similar to an AI customer-support reply generator.">
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--text:#1d2a24;--muted:#66736c;--line:#dfe4de;--accent:#128c5a;--accent-text:#fff;--soft:#e7f4ed;--warn:#b4472b;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111815;--card:#1a2420;--text:#e8efea;--muted:#93a39a;--line:#2b3832;--accent:#3ecf8e;--accent-text:#08140e;--soft:#1f3329;--warn:#ff9b7f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111815;--card:#1a2420;--text:#e8efea;--muted:#93a39a;--line:#2b3832;--accent:#3ecf8e;--accent-text:#08140e;--soft:#1f3329;--warn:#ff9b7f;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 40px}
+header{margin-bottom:18px}
+h1{font-size:1.6rem;margin:0 0 4px}
+header p{margin:0;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font-size:1rem;margin:0 0 4px}
+.hint{color:var(--muted);font-size:.85rem;margin:0 0 10px}
+textarea,select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;padding:10px}
+textarea{resize:vertical}
+#shop{min-height:230px}
+#msg{min-height:90px}
+label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>div{flex:1;min-width:140px}
+button{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:9px 14px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:600;width:100%;margin-top:12px;padding:12px}
+button:disabled{opacity:.6;cursor:wait}
+button.small{padding:6px 10px;font-size:.85rem}
+.status{font-size:.82rem;color:var(--muted);margin-top:6px;min-height:1.2em}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chips button{font-size:.8rem;padding:5px 10px;border-radius:999px;background:var(--soft);border-color:transparent}
+.reply{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--bg)}
+.reply .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.tag{font-size:.75rem;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
+.reply p{margin:0;white-space:pre-wrap}
+.err{color:var(--warn);font-size:.9rem;margin-top:10px}
+.empty{color:var(--muted);text-align:center;padding:30px 10px;border:1px dashed var(--line);border-radius:12px;margin-top:10px}
+footer{margin-top:18px;color:var(--muted);font-size:.8rem;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>💬 ReplyReady</h1>
+<p>Paste a customer’s message and get a ready-to-send reply, using only your shop’s info.</p>
+<button class="primary" id="tryDemo" style="width:auto;padding:10px 18px;margin-top:12px">▶ Try the demo</button>
+<p class="hint" id="stat" style="margin:10px 0 0"></p>
+</header>
+
+<div class="grid">
+<section class="card">
+<h2>1. Your shop info</h2>
+<p class="hint">Add it once, and it’s saved in this browser. Include products, prices, delivery, returns and payment.</p>
+<textarea id="shop" placeholder="Shop name, products with prices and sizes, delivery charges and time, return policy, payment methods..."></textarea>
+<div class="row" style="margin-top:8px">
+<button class="small" id="demoShop">Load demo shop</button>
+<button class="small" id="clearShop">Clear</button>
+</div>
+<div class="status" id="saved"></div>
+</section>
+
+<section class="card">
+<h2>2. Customer message</h2>
+<p class="hint">Paste the message from WhatsApp or Instagram.</p>
+<textarea id="msg" placeholder="e.g. Delivery Lahore tak kitne din mein hogi?"></textarea>
+<div class="chips" id="chips"></div>
+<div class="row">
+<div><label for="lang">Reply language</label>
+<select id="lang"><option>Roman Urdu</option><option>English</option><option>Urdu (اردو script)</option><option>Same as customer</option></select></div>
+<div><label for="tone">Tone</label>
+<select id="tone"><option>Friendly</option><option>Professional</option><option>Short and quick</option></select></div>
+</div>
+<button class="primary" id="go">Generate replies</button>
+<div class="status" id="status"></div>
+</section>
+</div>
+
+<section class="card" style="margin-top:16px">
+<h2>3. Ready-to-send replies</h2>
+<div id="out"><div class="empty">Your replies will appear here.</div></div>
+</section>
+<footer>If an answer isn’t in your shop info, the reply says you’ll confirm, so it never invents prices or policies.</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const DEMO_SHOP = `Shop: Noor Boutique (Instagram: @noor.boutique, Lahore)
+
+Products:
+- Cotton Kurti: Rs 2,500. Sizes S, M, L. M is in stock, L is sold out until Friday.
+- Lawn 3-piece suit (unstitched): Rs 4,200. Available.
+- Embroidered Shawl: Rs 3,800. 2 pieces left.
+
+Delivery: Lahore 1-2 days (Rs 200). Other cities 3-5 days (Rs 300). Free delivery above Rs 6,000.
+Payment: Cash on delivery, JazzCash, Easypaisa, bank transfer.
+Returns: Exchange within 7 days if unworn and tags are on. No cash refunds.
+Discount: No bargaining, but 10% off on orders of 2 or more items.
+Working hours: 11am to 8pm.`;
+const SAMPLES = ["Price?", "Delivery Lahore tak kitne din?", "Size M available hai?", "Discount milega?", "Can I return it if it doesn’t fit?", "Kya aap Karachi deliver karte hain?"];
+
+function store(k, v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k, v);}catch(e){ return null; } }
+$("shop").value = store("rr_shop") || "";
+$("shop").addEventListener("input", () => { store("rr_shop", $("shop").value); $("saved").textContent = "Saved in this browser ✓"; });
+$("demoShop").onclick = () => { $("shop").value = DEMO_SHOP; store("rr_shop", DEMO_SHOP); $("saved").textContent = "Demo shop loaded ✓"; };
+$("clearShop").onclick = () => { $("shop").value = ""; store("rr_shop", ""); $("saved").textContent = ""; };
+let count = parseInt(store("rr_count") || "0", 10) || 0;
+function stat(){ $("stat").textContent = "⏱ By hand: ~2 min per reply. With ReplyReady: ~5 seconds." + (count ? "  ·  Replies written: " + count + "  ·  Time saved: ~" + Math.round(count * 1.9) + " min" : ""); }
+stat();
+$("tryDemo").onclick = () => { $("shop").value = DEMO_SHOP; store("rr_shop", DEMO_SHOP); $("saved").textContent = "Demo shop loaded ✓"; $("msg").value = "Delivery Lahore tak kitne din?"; $("lang").value = "Roman Urdu"; $("go").onclick(); };
+SAMPLES.forEach(s => { const b = document.createElement("button"); b.textContent = s; b.onclick = () => { $("msg").value = s; }; $("chips").appendChild(b); });
+
+function render(replies){
+  const out = $("out"); out.textContent = "";
+  replies.forEach((r, i) => {
+    const box = document.createElement("div"); box.className = "reply";
+    const top = document.createElement("div"); top.className = "top";
+    const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = r.label || ("Option " + (i+1));
+    const cp = document.createElement("button"); cp.className = "small"; cp.textContent = "Copy";
+    cp.onclick = async () => {
+      try{ await navigator.clipboard.writeText(r.text); }
+      catch(e){ const t = document.createElement("textarea"); t.value = r.text; document.body.appendChild(t); t.select(); try{document.execCommand("copy");}catch(_){} t.remove(); }
+      cp.textContent = "Copied ✓"; setTimeout(() => cp.textContent = "Copy", 1500);
+    };
+    top.append(tag, cp);
+    const p = document.createElement("p"); p.textContent = r.text;
+    box.append(top, p); out.appendChild(box);
+  });
+}
+function showErr(m){ const out = $("out"); out.textContent = ""; const d = document.createElement("div"); d.className = "err"; d.textContent = m; out.appendChild(d); }
+
+$("go").onclick = async () => {
+  const shop = $("shop").value.trim(), msg = $("msg").value.trim();
+  if(!shop){ $("status").textContent = "Add your shop info first (or load the demo shop)."; return; }
+  if(!msg){ $("status").textContent = "Paste a customer message first."; return; }
+  $("go").disabled = true; $("status").textContent = "Writing replies…";
+  try{
+    const r = await fetch("/api/reply", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({shop, msg, lang: $("lang").value, tone: $("tone").value})});
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok) throw new Error(j.error || ("server " + r.status));
+    const raw = String(j.text || "");
+    const m = raw.match(/\[[\s\S]*\]/);
+    let arr = null;
+    try{ arr = JSON.parse(m ? m[0] : raw.replace(/```json|```/g, "").trim()); }catch(pe){ arr = null; }
+    if(!arr || !arr.length){ arr = [{label: "Reply", text: raw.replace(/```json|```/g, "").trim()}]; }
+    if(!arr[0].text && !raw) throw new Error("empty");
+    render(arr.map(x => ({label: String(x.label||""), text: String(x.text||"")})));
+    count++; store("rr_count", String(count)); stat();
+    $("status").textContent = "";
+  }catch(e){
+    if(e && e.code === "not_granted") showErr("Permission was declined. Click Generate again and allow it to continue.");
+    else if(e && e.code === "rate_limited") showErr("Too many requests. Wait a moment and try again.");
+    else showErr("Something went wrong (" + ((e && (e.code || e.message)) || "unknown") + "). Please try again, and tell me this code if it keeps happening.");
+    $("status").textContent = "";
+  }finally{ $("go").disabled = false; }
+};
+</script>
+</body>
+</html>
